@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard | Physics LMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body { background-color: #020617; color: white; font-family: 'Inter', sans-serif; }
+        .main-sidebar { width: 260px; background: #08101f; height: 100vh; position: fixed; border-right: 1px solid #1e293b; z-index: 50; }
+        .nav-link { padding: 15px 25px; display: block; color: #94a3b8; font-weight: 600; margin: 5px 15px; border-radius: 12px; transition: 0.3s; cursor: pointer; }
+        .nav-link.active { background: rgba(6, 182, 212, 0.1); color: #22d3ee; border: 1px solid #06b6d4; }
+
+        .custom-card { 
+            background: #08101f; 
+            border: 2px solid #06b6d4; 
+            border-radius: 35px; 
+            padding: 35px; 
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .my-input {
+            background: #0b1426; border: 1px solid #1e293b; color: white; padding: 12px; border-radius: 10px; width: 100%; margin-top: 5px; outline: none; font-size: 13px;
+        }
+        .my-input:focus { border-color: #06b6d4; }
+        
+        .label-tag { font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase; margin-left: 5px; }
+        .btn-save { background: #06b6d4; color: black; font-weight: 800; padding: 12px 40px; border-radius: 12px; text-transform: uppercase; font-style: italic; margin-top: 20px; transition: 0.3s; }
+        .btn-save:hover { background: #22d3ee; transform: scale(1.05); }
+
+        .video-box { aspect-ratio: 16/9; width: 100%; border-radius: 20px; overflow: hidden; background: black; position: relative; }
+        .shield-top { position: absolute; top: 0; left: 0; width: 100%; height: 60px; z-index: 100; background: transparent; }
+        .shield-bottom-right { position: absolute; bottom: 0; right: 0; width: 120px; height: 50px; z-index: 100; background: transparent; }
+
+        :fullscreen .shield-top, :fullscreen .shield-bottom-right { z-index: 2147483647; }
+        
+        /* මෙන්න මචං Watermark එකේ පාට සහ Shadow එක Update කළා */
+        .watermark { 
+            position: absolute; 
+            color: rgba(255, 255, 255, 0.9); /* තද සුදු පාට */
+            font-weight: 900; 
+            pointer-events: none; 
+            z-index: 110; 
+            font-size: 14px; 
+            white-space: nowrap; 
+            transition: all 0.5s ease;
+            /* ඕනෑම Background එකක පේන්න කළු පාට Shadow එකක් ඇඩ් කළා */
+            text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .hidden-section { display: none; }
+
+        .pdf-card { background: #0b1426; border: 1px solid #1e293b; border-radius: 20px; padding: 20px; transition: 0.3s; }
+        .pdf-card:hover { border-color: #ef4444; background: #0f172a; }
+    </style>
+</head>
+<body class="flex">
+
+    <nav class="main-sidebar">
+        <div class="p-8 text-2xl font-black italic text-cyan-400 cursor-pointer hover:opacity-80 transition-all" onclick="showSection('dash')">
+            PHYSICS<span class="text-white">LMS</span>
+        </div>
+        <div class="mt-4">
+            <a onclick="showSection('dash')" id="l-dash" class="nav-link active"><i class="fas fa-th-large mr-3"></i> Dashboard</a>
+            <a onclick="showSection('classes')" id="l-classes" class="nav-link"><i class="fas fa-play-circle mr-3"></i> My Classes</a>
+            <a onclick="showSection('pdf-section')" id="l-pdf-section" class="nav-link"><i class="fas fa-file-pdf mr-3"></i> PDF Notes</a>
+            <a onclick="showSection('prof')" id="l-prof" class="nav-link"><i class="fas fa-user-circle mr-3"></i> My Profile</a>
+            <a onclick="showSection('bank')" id="l-bank" class="nav-link"><i class="fas fa-university mr-3"></i> Bank Info</a>
+        </div>
+        <div class="absolute bottom-10 w-full px-4 text-center">
+            <button onclick="sessionStorage.clear(); window.location.href='login.html'" class="text-red-500 font-bold hover:underline"><i class="fas fa-sign-out-alt mr-2"></i> Logout</button>
+        </div>
+    </nav>
+
+    <main class="flex-1 ml-[260px] p-10">
+        <section id="dash">
+            <div class="custom-card text-center">
+                <h2 class="text-3xl font-black italic uppercase text-white">WELCOME, <span id="span-name" class="text-cyan-400">STUDENT</span></h2>
+                <p class="text-slate-500 font-bold uppercase text-[10px] mt-2 tracking-widest">පහත දැක්වෙන්නේ දැනට පවතින සියලුම පාඩම් මාලාවන් වේ.</p>
+            </div>
+            <div id="grid-all" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <section id="classes" class="hidden-section">
+            <div class="custom-card text-center">
+                <h2 class="text-2xl font-black italic uppercase text-white tracking-widest">MY CLASSES</h2>
+            </div>
+            <div id="grid-mine" class="max-w-4xl mx-auto space-y-10"></div>
+        </section>
+
+        <section id="pdf-section" class="hidden-section">
+            <div class="custom-card text-center">
+                <h2 class="text-2xl font-black italic uppercase text-white tracking-widest">MY PDF NOTES</h2>
+                <p class="text-slate-500 font-bold uppercase text-[10px] mt-2 italic">ඔබ Unlock කර ඇති පාඩම් වලට අදාළ නිබන්ධන (Notes) මෙහි ඇත.</p>
+            </div>
+            <div id="grid-pdfs" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-10"></div>
+        </section>
+
+        <section id="prof" class="hidden-section">
+            <div class="custom-card">
+                <h3 class="text-xl font-black italic text-white uppercase mb-8 border-l-4 border-cyan-500 pl-4">Personal Information</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div><label class="label-tag">First Name</label><input type="text" id="db-fname" class="my-input"></div>
+                    <div><label class="label-tag">Last Name</label><input type="text" id="db-lname" class="my-input"></div>
+                    <div><label class="label-tag">Email Address</label><input type="text" id="db-email" class="my-input"></div>
+                    <div><label class="label-tag">NIC Number</label><input type="text" id="db-nic" class="my-input"></div>
+                    <div><label class="label-tag">WhatsApp Number</label><input type="text" id="db-wa" class="my-input"></div>
+                    <div><label class="label-tag">District</label><input type="text" id="db-dist" class="my-input"></div>
+                </div>
+
+                <h3 class="text-xl font-black italic text-white uppercase mt-12 mb-8 border-l-4 border-cyan-500 pl-4">School & Education</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div><label class="label-tag">School</label><input type="text" id="db-school" class="my-input"></div>
+                    <div><label class="label-tag">Grade</label><input type="text" id="db-grade" class="my-input"></div>
+                </div>
+
+                <h3 class="text-xl font-black italic text-white uppercase mt-12 mb-8 border-l-4 border-cyan-500 pl-4">Guardian Details</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div><label class="label-tag">Guardian Name</label><input type="text" id="db-gname" class="my-input"></div>
+                    <div><label class="label-tag">Guardian Contact</label><input type="text" id="db-gphone" class="my-input"></div>
+                </div>
+
+                <h3 class="text-xl font-black italic text-white uppercase mt-12 mb-8 border-l-4 border-cyan-500 pl-4">Delivery Address</h3>
+                <div class="w-full">
+                    <label class="label-tag">Home Address</label>
+                    <input type="text" id="db-addr" class="my-input">
+                </div>
+
+                <button onclick="updateProfile()" class="btn-save">Update Profile Information</button>
+            </div>
+        </section>
+
+        <section id="bank" class="hidden-section">
+            <div class="custom-card max-w-md mx-auto border-yellow-500 text-center">
+                <h3 class="text-yellow-500 font-black italic uppercase mb-4 tracking-widest">Bank Details</h3>
+                <p class="text-xs font-bold text-slate-500 uppercase">Commercial Bank - Nugegoda</p>
+                <p class="text-3xl font-black text-white mt-2">8002345671</p>
+                <p class="text-xs font-bold text-white mt-4 uppercase">Account Name: PHYSICS LMS (Pvt) Ltd</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const config = { databaseURL: "https://physics-lms-4d8a2-default-rtdb.firebaseio.com/" };
+        firebase.initializeApp(config);
+        const db = firebase.database();
+        const phone = sessionStorage.getItem("loggedPhone");
+
+        if(!phone) window.location.href="login.html";
+
+        function showSection(id) {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden-section'));
+            document.getElementById(id).classList.remove('hidden-section');
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            if(document.getElementById('l-' + id)) document.getElementById('l-' + id).classList.add('active');
+        }
+
+        function enroll(key) {
+            db.ref(`students/${phone}/unlockedLessons/${key}`).set(true).then(() => alert("සාර්ථකව Enroll වුණා!"));
+        }
+
+        function toggleFullScreen(id) {
+            let el = document.getElementById(id);
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                if (el.requestFullscreen) el.requestFullscreen();
+                else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+        }
+
+        db.ref('all_lessons').on('value', (snap) => {
+            const lessons = snap.val() || {};
+            db.ref(`students/${phone}`).on('value', (sSnap) => {
+                const s = sSnap.val() || {};
+                const unlocked = s.unlockedLessons || {};
+
+                document.getElementById("span-name").innerText = (s.firstName || "STUDENT").toUpperCase();
+                
+                const fields = {
+                    "db-fname": s.firstName, "db-lname": s.lastName, "db-email": s.email,
+                    "db-nic": s.idCard, "db-wa": s.whatsapp, "db-dist": s.district,
+                    "db-school": s.school, "db-grade": s.grade, "db-gname": s.guardianName,
+                    "db-gphone": s.guardianPhone, "db-addr": s.address
+                };
+                Object.keys(fields).forEach(id => {
+                    if(document.getElementById(id)) document.getElementById(id).value = fields[id] || "";
+                });
+
+                const gAll = document.getElementById("grid-all");
+                const gMine = document.getElementById("grid-mine");
+                const gPdfs = document.getElementById("grid-pdfs");
+                
+                gAll.innerHTML = ""; gMine.innerHTML = ""; gPdfs.innerHTML = "";
+
+                Object.keys(lessons).forEach(k => {
+                    const l = lessons[k];
+                    const access = unlocked[k] === true;
+
+                    let btnHtml = access ? 
+                        `<button onclick="showSection('classes')" class="w-full mt-4 bg-cyan-500 text-black font-bold py-3 rounded-xl uppercase italic text-xs">Watch Now</button>` :
+                        `<button onclick="enroll('${k}')" class="w-full mt-4 bg-green-500 text-black font-bold py-3 rounded-xl uppercase italic text-xs animate-pulse">Enroll Free</button>`;
+                    
+                    gAll.innerHTML += `<div class="custom-card !p-6 !border-opacity-30">
+                        <h4 class="font-black uppercase italic text-white mb-2 text-sm">${l.title}</h4>
+                        <p class="text-[9px] text-slate-500 font-bold uppercase tracking-widest">${access ? 'Unlocked' : 'Locked'}</p>
+                        ${btnHtml}
+                    </div>`;
+
+                    if(access) {
+                        let vId = l.url.includes("v=") ? l.url.split("v=")[1].split("&")[0] : 
+                                  l.url.includes("youtu.be/") ? l.url.split("youtu.be/")[1].split("?")[0] : 
+                                  l.url.split("/").pop();
+                        
+                        let finalEmbed = `https://www.youtube-nocookie.com/embed/${vId}?modestbranding=1&rel=0&showinfo=0&controls=1&iv_load_policy=3&disablekb=1`;
+
+                        gMine.innerHTML += `
+                        <div class="custom-card">
+                            <h3 class="text-cyan-400 font-black uppercase italic mb-6 border-l-4 border-cyan-500 pl-4">${l.title}</h3>
+                            <div class="video-box" id="box_${k}">
+                                <div class="shield-top"></div>
+                                <div class="shield-bottom-right"></div>
+                                <div id="wm_${k}" class="watermark">NIC: ${s.idCard || phone}</div>
+                                <iframe src="${finalEmbed}" class="w-full h-full border-0" allowfullscreen></iframe>
+                                <button onclick="toggleFullScreen('box_${k}')" class="absolute bottom-2 left-2 z-[110] bg-black/50 text-white px-3 py-1 rounded-lg text-[10px] uppercase font-bold">FULL SCREEN</button>
+                            </div>
+                        </div>`;
+
+                        if (l.pdfUrl) {
+                            let finalPdfUrl = l.pdfUrl;
+                            if (l.pdfUrl.includes("drive.google.com")) {
+                                let fId = l.pdfUrl.includes("/d/") ? l.pdfUrl.split("/d/")[1].split("/")[0] : l.pdfUrl.split("id=")[1].split("&")[0];
+                                if (fId) finalPdfUrl = `https://drive.google.com/uc?export=download&id=${fId}`;
+                            }
+
+                            gPdfs.innerHTML += `
+                            <div class="pdf-card flex flex-col justify-between">
+                                <div>
+                                    <h4 class="text-white font-black uppercase italic text-xs mb-1">${l.title}</h4>
+                                    <p class="text-[9px] text-cyan-500 font-bold uppercase">Lesson Note Attached</p>
+                                </div>
+                                <a href="${finalPdfUrl}" target="_blank" class="mt-5 bg-red-600 hover:bg-red-700 text-white text-center font-black py-2 rounded-xl text-[10px] uppercase transition-all">
+                                    <i class="fas fa-download mr-2"></i> Download PDF
+                                </a>
+                            </div>`;
+                        }
+
+                        setInterval(() => {
+                            const wm = document.getElementById(`wm_${k}`);
+                            if(wm) { 
+                                wm.style.left = Math.floor(Math.random()*70 + 5) + "%"; 
+                                wm.style.top = Math.floor(Math.random()*70 + 10) + "%"; 
+                            }
+                        }, 4000);
+                    }
+                });
+
+                if (gPdfs.innerHTML === "") {
+                    gPdfs.innerHTML = `<div class="col-span-full text-center p-10 text-slate-600 font-bold uppercase text-xs">Unlock කළ පාඩම් වල PDF මෙහි දර්ශනය වේ.</div>`;
+                }
+            });
+        });
+
+        function updateProfile() {
+            db.ref(`students/${phone}`).update({
+                firstName: document.getElementById("db-fname").value,
+                lastName: document.getElementById("db-lname").value,
+                email: document.getElementById("db-email").value,
+                idCard: document.getElementById("db-nic").value,
+                whatsapp: document.getElementById("db-wa").value,
+                district: document.getElementById("db-dist").value,
+                school: document.getElementById("db-school").value,
+                grade: document.getElementById("db-grade").value,
+                guardianName: document.getElementById("db-gname").value,
+                guardianPhone: document.getElementById("db-gphone").value,
+                address: document.getElementById("db-addr").value,
+                studentName: document.getElementById("db-fname").value + " " + document.getElementById("db-lname").value
+            }).then(() => alert("Profile Updated Successfully!"));
+        }
+    </script>
+</body>
+</html>

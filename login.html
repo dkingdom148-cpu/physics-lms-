@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Login | Physics LMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #020617; color: white; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }
+        .login-card { background: #08101f; border: 1px solid #1e293b; border-radius: 24px; padding: 40px; width: 100%; max-width: 400px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); }
+        .login-input { background: #0b1426; border: 1px solid #1e293b; color: white; padding: 12px 15px; border-radius: 12px; width: 100%; outline: none; transition: 0.3s; }
+        .login-input:focus { border-color: #06b6d4; box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2); }
+        .btn-cyan { background: #06b6d4; color: black; font-weight: 800; padding: 12px; border-radius: 12px; width: 100%; text-transform: uppercase; cursor: pointer; transition: 0.3s; border: none; }
+        .btn-cyan:hover { background: #22d3ee; transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+
+    <div class="login-card">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-black italic text-white uppercase tracking-wider">STUDENT <span class="text-cyan-400">LOGIN</span></h2>
+            <p class="text-slate-500 text-[10px] font-bold mt-2 uppercase">ඔබේ ගිණුමට ඇතුළු වන්න</p>
+        </div>
+
+        <div class="mb-5">
+            <label class="text-[10px] font-bold text-slate-500 uppercase ml-1 block mb-1">Phone Number</label>
+            <input type="text" id="phoneInput" class="login-input" placeholder="071XXXXXXX">
+        </div>
+
+        <div class="mb-8">
+            <label class="text-[10px] font-bold text-slate-500 uppercase ml-1 block mb-1">Password</label>
+            <div class="relative">
+                <input type="password" id="passInput" class="login-input pr-12" placeholder="••••••••">
+                <button type="button" onclick="togglePassword()" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-cyan-400">
+                    <i id="eyeIcon" class="fas fa-eye"></i>
+                </button>
+            </div>
+        </div>
+
+        <button onclick="loginUser()" class="btn-cyan">LOG IN TO LMS</button>
+        
+        <p class="text-center mt-6 text-slate-500 text-xs">ගිණුමක් නැද්ද? <a href="register.html" class="text-cyan-400 font-bold hover:underline">ලියාපදිංචි වන්න</a></p>
+    </div>
+
+    <script>
+        // Firebase Config (ඔයාගේ එක මෙතන තියෙන්න ඕනේ)
+        const config = { databaseURL: "https://physics-lms-4d8a2-default-rtdb.firebaseio.com/" };
+        firebase.initializeApp(config);
+        const db = firebase.database();
+
+        // 1. Password එක පෙන්වන/සඟවන Function එක
+        function togglePassword() {
+            const passInput = document.getElementById('passInput');
+            const eyeIcon = document.getElementById('eyeIcon');
+            
+            if (passInput.type === "password") {
+                passInput.type = "text";
+                eyeIcon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                passInput.type = "password";
+                eyeIcon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        // 2. Login Function එක (Security එකත් එක්ක)
+        function loginUser() {
+            const phone = document.getElementById('phoneInput').value;
+            const password = document.getElementById('passInput').value;
+
+            if(!phone || !password) return alert("කරුණාකර විස්තර පුරවන්න!");
+
+            db.ref('students/' + phone).once('value', (snap) => {
+                const user = snap.val();
+                
+                if(user) {
+                    // --- SECURITY CHECK: ශිෂ්‍යයා BLOCK කර ඇත්දැයි බැලීම ---
+                    if(user.status === "blocked") {
+                        alert("❌ ඔබව පද්ධතියෙන් තාවකාලිකව තහනම් කර ඇත! කරුණාකර ගුරුතුමා අමතන්න.");
+                        return; // මෙතනින් එහාට කෝඩ් එක වැඩ කරන්නේ නෑ
+                    }
+
+                    // Password එක නිවැරදිද බැලීම
+                    if(user.password === password) {
+                        sessionStorage.setItem("loggedPhone", phone);
+                        window.location.href = "dashboard.html"; // සාර්ථක නම් Dashboard එකට
+                    } else {
+                        alert("❌ මුරපදය වැරදියි!");
+                    }
+                } else {
+                    alert("❌ මෙම දුරකථන අංකය ලියාපදිංචි කර නැත!");
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <title>Settings | Physics LMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body.light-mode { background-color: #f8fafc; color: #1e293b; }
+        .light-mode aside { background-color: white; border-right: 1px solid #e2e8f0; }
+        .light-mode .card { background-color: white; border: 1px solid #e2e8f0; color: #1e293b; }
+    </style>
+</head>
+<body id="mainBody" class="bg-[#0f172a] text-slate-200 transition-all">
+    <div class="flex min-h-screen">
+        <aside class="w-64 bg-[#111827] border-r border-slate-800 flex flex-col h-screen sticky top-0">
+            <div class="p-6 text-xl font-black text-cyan-400">PHYSICS LMS</div>
+            <nav class="px-4 space-y-2 mt-4">
+                <a href="dashboard.html" class="flex items-center gap-3 p-3 rounded-xl hover:bg-slate-800">Dashboard</a>
+                <a href="settings.html" class="flex items-center gap-3 p-3 rounded-xl bg-blue-600 text-white">Settings</a>
+            </nav>
+        </aside>
+
+        <main class="flex-1 p-8">
+            <h2 class="text-3xl font-bold mb-8">Settings</h2>
+            <div class="card bg-[#1e293b] p-8 rounded-3xl border border-slate-800 max-w-md">
+                <h3 class="text-xl font-bold mb-6">Theme Settings</h3>
+                <div class="space-y-4">
+                    <button onclick="changeTheme('dark')" class="w-full p-4 bg-slate-800 rounded-xl hover:bg-slate-700 flex justify-between">Dark Mode <i class="fas fa-moon"></i></button>
+                    <button onclick="changeTheme('light')" class="w-full p-4 bg-slate-200 text-black rounded-xl hover:bg-slate-300 flex justify-between">Light Mode <i class="fas fa-sun"></i></button>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script>
+        function changeTheme(theme) {
+            if(theme === 'light') {
+                localStorage.setItem('lms-theme', 'light');
+                document.body.classList.add('light-mode');
+            } else {
+                localStorage.setItem('lms-theme', 'dark');
+                document.body.classList.remove('light-mode');
+            }
+        }
+        if(localStorage.getItem('lms-theme') === 'light') document.body.classList.add('light-mode');
+    </script>
+</body>
+</html>

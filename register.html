@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <title>Register | Physics LMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+</head>
+<body class="bg-[#0a0f1c] text-white flex items-center justify-center min-h-screen p-6 font-sans">
+    <div class="bg-[#111827] p-8 lg:p-10 rounded-[2.5rem] border border-slate-800 w-full max-w-md shadow-2xl">
+        <h2 class="text-2xl font-black text-cyan-400 text-center uppercase mb-8">Student Registration</h2>
+        <div class="space-y-4">
+            <input type="text" id="name" placeholder="Full Name" class="w-full p-4 rounded-xl bg-[#0f172a] border border-slate-700 outline-none focus:border-cyan-500 transition text-white">
+            <input type="text" id="address" placeholder="Home Address" class="w-full p-4 rounded-xl bg-[#0f172a] border border-slate-700 outline-none focus:border-cyan-500 transition text-white">
+            <input type="text" id="phone" placeholder="Phone Number (07xxxxxxxx)" class="w-full p-4 rounded-xl bg-[#0f172a] border border-slate-700 outline-none focus:border-cyan-500 transition text-white">
+            <input type="text" id="idNum" placeholder="ID Card Number (NIC)" class="w-full p-4 rounded-xl bg-[#0f172a] border border-slate-700 outline-none focus:border-cyan-500 transition text-white">
+            <input type="password" id="password" placeholder="Create Password" class="w-full p-4 rounded-xl bg-[#0f172a] border border-slate-700 outline-none focus:border-cyan-500 transition text-white">
+            <button onclick="registerStudent()" id="regBtn" class="w-full bg-cyan-500 text-black font-black py-4 rounded-2xl hover:bg-cyan-400 transition uppercase tracking-widest mt-4">Create Account</button>
+            <p class="text-center text-slate-500 text-xs mt-6 uppercase">Already have an account? <a href="login.html" class="text-cyan-400 font-bold ml-1 underline">Login</a></p>
+        </div>
+    </div>
+    <script>
+        const firebaseConfig = { databaseURL: "https://physics-lms-4d8a2-default-rtdb.firebaseio.com/" };
+        firebase.initializeApp(firebaseConfig);
+        function registerStudent() {
+            const name = document.getElementById('name').value;
+            const addr = document.getElementById('address').value;
+            const ph = document.getElementById('phone').value;
+            const id = document.getElementById('idNum').value;
+            const pass = document.getElementById('password').value;
+
+            if(!name || !ph || !pass) return alert("Fill essential fields!");
+
+            document.getElementById('regBtn').innerText = "Registering...";
+            firebase.database().ref('students/' + ph).set({
+                studentName: name, address: addr, phoneNumber: ph, idCard: id, studentPassword: pass
+            }).then(() => {
+                alert("Successfully Registered!");
+                window.location.href = "login.html";
+            }).catch((e) => alert(e.message));
+        }
+    </script>
+</body>
+</html>

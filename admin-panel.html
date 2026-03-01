@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Admin Control | Physics LMS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #020617; color: white; margin: 0; }
+        .glass-card { background: #08101f; border: 1px solid #1e293b; border-radius: 24px; padding: 30px; }
+        .admin-input { background: #0b1426; border: 1px solid #1e293b; color: white; padding: 12px 15px; border-radius: 12px; width: 100%; outline: none; margin-top: 5px; font-size: 13px; }
+        .btn-cyan { background: #06b6d4; color: black; font-weight: 800; padding: 12px 25px; border-radius: 12px; text-transform: uppercase; cursor: pointer; border: none; transition: 0.3s; }
+        .btn-cyan:hover { background: #22d3ee; }
+        .table-container { background: #08101f; border-radius: 20px; border: 1px solid #1e293b; overflow: hidden; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #0f172a; color: #64748b; font-size: 10px; text-transform: uppercase; padding: 15px; text-align: left; }
+        td { padding: 15px; font-size: 12px; border-bottom: 1px solid #1e293b; }
+        .hidden-panel { display: none !important; }
+        #loginOverlay { position: fixed; inset: 0; background: #020617; z-index: 999; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+    <div id="loginOverlay">
+        <div class="glass-card w-full max-w-md text-center border-t-4 border-cyan-500">
+            <h2 class="text-2xl font-black italic text-white mb-6 uppercase tracking-widest">ADMIN <span class="text-cyan-400">LOGIN</span></h2>
+            <div class="text-left mb-6 relative">
+                <label class="text-[10px] font-bold text-slate-500 uppercase ml-1">Password (thrishal123)</label>
+                <input type="password" id="adminPassInput" class="admin-input" placeholder="••••••••" autofocus onkeypress="if(event.key === 'Enter') loginAdmin()">
+            </div>
+            <button onclick="loginAdmin()" class="btn-cyan w-full">UNLOCK DASHBOARD</button>
+            <p id="errorMsg" class="text-red-500 text-xs mt-4 font-bold hidden">මුරපදය වැරදියි!</p>
+        </div>
+    </div>
+
+    <div id="adminPanel" class="hidden-panel p-6 md:p-12">
+        <div class="flex justify-between items-center mb-10 glass-card">
+            <div>
+                <h1 class="text-2xl font-black italic text-cyan-400 uppercase">PHYSICS LMS ADMIN</h1>
+                <p id="totalStHead" class="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Connected to Firebase</p>
+            </div>
+            <button onclick="location.href='dashboard.html'" class="btn-cyan !bg-slate-800 !text-white border border-slate-700">View Site</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+            <div class="glass-card border-l-4 border-cyan-500">
+                <h3 class="text-lg font-bold mb-6 uppercase text-white tracking-widest">නව පාඩමක් එක් කරන්න</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 uppercase">Lesson Title</label>
+                        <input type="text" id="lTitle" class="admin-input" placeholder="උදා: මිනුම් උපකරණ - 01">
+                    </div>
+                    
+                    <div class="p-4 border border-slate-800 rounded-xl bg-[#0b1426]">
+                        <label class="text-[10px] font-bold text-cyan-500 uppercase block mb-2 font-black">Video Link (Youtube/Drive)</label>
+                        <input type="text" id="lUrl" class="admin-input" placeholder="Paste Video URL here">
+                    </div>
+
+                    <div class="p-4 border border-slate-800 rounded-xl bg-[#0b1426]">
+                        <label class="text-[10px] font-bold text-red-500 uppercase block mb-2 font-black">PDF Note Link (Google Drive)</label>
+                        <input type="text" id="pdfUrlInput" class="admin-input" placeholder="Paste Google Drive PDF link here">
+                        <p class="text-[9px] text-slate-500 mt-2 italic">*සටහන: Google Drive ලින්ක් එක "Anyone with the link" ලෙස සකසා මෙතනට දමන්න.</p>
+                    </div>
+
+                    <button id="publishBtn" onclick="publishLesson()" class="btn-cyan w-full mt-4">Publish Lesson</button>
+                </div>
+            </div>
+
+            <div class="glass-card max-h-[500px] overflow-y-auto">
+                <h3 class="text-lg font-bold mb-6 uppercase text-white border-l-4 border-cyan-500 pl-4 tracking-widest">Active Lessons</h3>
+                <div id="lessonsList"></div>
+            </div>
+        </div>
+
+        <div class="table-container shadow-2xl">
+            <h3 class="p-6 text-lg font-black uppercase text-white bg-[#0f172a] border-b border-slate-800 tracking-widest">Student Database</h3>
+            <div class="overflow-x-auto">
+                <table id="stTable">
+                    <thead>
+                        <tr>
+                            <th>Student / Phone</th>
+                            <th>Password</th>
+                            <th>School & Grade</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Config
+        const config = { databaseURL: "https://physics-lms-4d8a2-default-rtdb.firebaseio.com/" };
+        firebase.initializeApp(config);
+        const db = firebase.database();
+
+        function loginAdmin() {
+            const pass = document.getElementById('adminPassInput').value;
+            if(pass === "thrishal123") { 
+                document.getElementById('loginOverlay').classList.add('hidden-panel');
+                document.getElementById('adminPanel').classList.remove('hidden-panel');
+                loadData(); 
+            } else { 
+                document.getElementById('errorMsg').classList.remove('hidden'); 
+            }
+        }
+
+        async function publishLesson() {
+            const title = document.getElementById('lTitle').value;
+            let vUrl = document.getElementById('lUrl').value;
+            let pUrl = document.getElementById('pdfUrlInput').value;
+            const btn = document.getElementById('publishBtn');
+
+            if(!title || !vUrl) return alert("පාඩමේ නම සහ වීඩියෝ ලින්ක් එක අනිවාර්යයි!");
+
+            btn.disabled = true;
+            btn.innerText = "Publishing...";
+
+            // YouTube Link Formatter
+            let finalVideoUrl = vUrl;
+            if(vUrl.includes("youtube.com/watch?v=")) {
+                let id = vUrl.split("v=")[1].split("&")[0];
+                finalVideoUrl = `https://www.youtube.com/embed/${id}`;
+            } else if(vUrl.includes("youtu.be/")) {
+                let id = vUrl.split("youtu.be/")[1].split("?")[0];
+                finalVideoUrl = `https://www.youtube.com/embed/${id}`;
+            }
+
+            try {
+                await db.ref('all_lessons').push({
+                    title: title,
+                    url: finalVideoUrl,
+                    pdfUrl: pUrl || "" // Direct link save (Auto convert happens in student dashboard)
+                });
+
+                alert("පාඩම සාර්ථකව පල කළා!");
+                location.reload();
+            } catch (error) {
+                alert("Error: " + error.message);
+                btn.disabled = false;
+                btn.innerText = "Publish Lesson";
+            }
+        }
+
+        function loadData() {
+            // Lessons Load
+            db.ref('all_lessons').on('value', (snap) => {
+                const lessons = snap.val() || {};
+                const list = document.getElementById('lessonsList');
+                list.innerHTML = "";
+                Object.keys(lessons).forEach(k => {
+                    list.innerHTML += `
+                    <div class="flex justify-between items-center bg-[#0b1426] p-4 mb-3 rounded-xl border border-slate-800 hover:border-cyan-500/50 transition">
+                        <div>
+                            <p class="text-sm font-bold text-white uppercase">${lessons[k].title}</p>
+                            <p class="text-[9px] font-black uppercase tracking-widest ${lessons[k].pdfUrl ? 'text-green-500' : 'text-slate-600'}">
+                                ${lessons[k].pdfUrl ? '✅ PDF Attached' : '❌ No PDF'}
+                            </p>
+                        </div>
+                        <button onclick="deleteLesson('${k}')" class="text-red-500 hover:text-red-400 p-2"><i class="fas fa-trash-alt"></i></button>
+                    </div>`;
+                });
+            });
+
+            // Students Load
+            db.ref('students').on('value', (snap) => {
+                const students = snap.val() || {};
+                const tableBody = document.getElementById('stTableBody');
+                document.getElementById('totalStHead').innerText = "TOTAL REGISTERED STUDENTS: " + Object.keys(students).length;
+                tableBody.innerHTML = "";
+                Object.keys(students).forEach(phone => {
+                    const s = students[phone];
+                    tableBody.innerHTML += `
+                    <tr>
+                        <td>
+                            <p class="font-bold text-white uppercase">${s.firstName || 'Unknown'}</p>
+                            <p class="text-cyan-400 text-[10px]">${phone}</p>
+                        </td>
+                        <td>
+                            <input type="text" onchange="updatePassword('${phone}', this.value)" value="${s.password || ''}" 
+                            class="bg-slate-800 text-[11px] p-2 rounded-lg w-24 border border-slate-700 outline-none focus:border-cyan-500">
+                        </td>
+                        <td>
+                            <p class="text-[11px] font-bold text-slate-400">${s.school || '-'}</p>
+                            <p class="text-[10px] text-slate-500">Grade: ${s.grade || '-'}</p>
+                        </td>
+                        <td>
+                            <select onchange="updateStatus('${phone}', this.value)" class="bg-slate-800 text-[10px] font-bold p-1 rounded border-none cursor-pointer">
+                                <option value="active" ${s.status === 'active' ? 'selected' : ''}>ACTIVE</option>
+                                <option value="blocked" ${s.status === 'blocked' ? 'selected' : ''}>BLOCKED</option>
+                            </select>
+                        </td>
+                        <td>
+                            <button onclick="deleteSt('${phone}')" class="text-slate-500 hover:text-red-500 transition"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+                });
+            });
+        }
+
+        // Functions to update DB
+        function updatePassword(p, newPass) { db.ref(`students/${p}`).update({ password: newPass }); }
+        function updateStatus(p, newStat) { db.ref(`students/${p}`).update({ status: newStat }); }
+        function deleteLesson(k) { if(confirm("මෙම පාඩම ස්ථිරවම මකන්නද?")) db.ref(`all_lessons/${k}`).remove(); }
+        function deleteSt(p) { if(confirm("මෙම ශිෂ්‍යයා පද්ධතියෙන් ඉවත් කරන්නද?")) db.ref(`students/${p}`).remove(); }
+    </script>
+</body>
+</html>
