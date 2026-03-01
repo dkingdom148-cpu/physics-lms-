@@ -47,16 +47,13 @@
     </div>
 
     <script>
-        // Firebase Config (ඔයාගේ එක මෙතන තියෙන්න ඕනේ)
         const config = { databaseURL: "https://physics-lms-4d8a2-default-rtdb.firebaseio.com/" };
         firebase.initializeApp(config);
         const db = firebase.database();
 
-        // 1. Password එක පෙන්වන/සඟවන Function එක
         function togglePassword() {
             const passInput = document.getElementById('passInput');
             const eyeIcon = document.getElementById('eyeIcon');
-            
             if (passInput.type === "password") {
                 passInput.type = "text";
                 eyeIcon.classList.replace('fa-eye', 'fa-eye-slash');
@@ -66,27 +63,26 @@
             }
         }
 
-        // 2. Login Function එක (Security එකත් එක්ක)
         function loginUser() {
             const phone = document.getElementById('phoneInput').value;
-            const password = document.getElementById('passInput').value;
+            const inputPassword = document.getElementById('passInput').value;
 
-            if(!phone || !password) return alert("කරුණාකර විස්තර පුරවන්න!");
+            if(!phone || !inputPassword) return alert("කරුණාකර විස්තර පුරවන්න!");
 
             db.ref('students/' + phone).once('value', (snap) => {
                 const user = snap.val();
                 
                 if(user) {
-                    // --- SECURITY CHECK: ශිෂ්‍යයා BLOCK කර ඇත්දැයි බැලීම ---
+                    // ශිෂ්‍යයා Block කර ඇත්දැයි බැලීම
                     if(user.status === "blocked") {
-                        alert("❌ ඔබව පද්ධතියෙන් තාවකාලිකව තහනම් කර ඇත! කරුණාකර ගුරුතුමා අමතන්න.");
-                        return; // මෙතනින් එහාට කෝඩ් එක වැඩ කරන්නේ නෑ
+                        alert("❌ ඔබව පද්ධතියෙන් තාවකාලිකව තහනම් කර ඇත!");
+                        return;
                     }
 
-                    // Password එක නිවැරදිද බැලීම
-                    if(user.password === password) {
+                    // --- මෙතන තමයි වෙනස කළේ: user.studentPassword පාවිච්චි කළා ---
+                    if(user.studentPassword === inputPassword) {
                         sessionStorage.setItem("loggedPhone", phone);
-                        window.location.href = "dashboard.html"; // සාර්ථක නම් Dashboard එකට
+                        window.location.href = "dashboard.html";
                     } else {
                         alert("❌ මුරපදය වැරදියි!");
                     }
